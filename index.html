@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Sheet PWA</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007bff">
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        h1 { color: #007bff; text-align: center; }
+        
+        /* สไตล์ตาราง */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+
+        /* ปุ่มโหลด */
+        .btn { 
+            display: block; width: 100%; padding: 10px; 
+            background: #28a745; color: white; border: none; 
+            font-size: 16px; cursor: pointer; border-radius: 5px;
+        }
+        .loading { text-align: center; color: #666; margin-top: 20px; display: none;}
+    </style>
+</head>
+<body>
+
+    <h1>📊 ข้อมูลจาก Google Sheet</h1>
+    <p style="text-align: center;">ID: ...HX6_iJNQCbY | Sheet: Data</p>
+    
+    <button class="btn" onclick="fetchData()">🔄 โหลดข้อมูลล่าสุด</button>
+    <div id="loading" class="loading">กำลังโหลดข้อมูล...</div>
+
+    <table id="dataTable">
+        <thead>
+            <tr id="tableHead">
+                </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+
+    <script>
+        // ID และชื่อ Sheet ของคุณ
+        const SHEET_ID = '1EWXqkG7cfN08uZmel3pCrLNSu0f09lPAHX6_iJNQCbY';
+        const SHEET_NAME = 'Data';
+        
+        // URL สำหรับดึง JSON (ใช้บริการ opensheet.elk.sh)
+        const API_URL = `https://opensheet.elk.sh/${SHEET_ID}/${SHEET_NAME}`;
+
+        async function fetchData() {
+            const loading = document.getElementById('loading');
+            const tableHead = document.getElementById('tableHead');
+            const tableBody = document.getElementById('tableBody');
+
+            // แสดงสถานะกำลังโหลด
+            loading.style.display = 'block';
+            tableHead.innerHTML = '';
+            tableBody.innerHTML = '';
+
+            try {
+                const response = await fetch(API_URL);
+                
+                if (!response.ok) {
+                    throw new Error("ไม่สามารถดึงข้อมูลได้ (เช็คชื่อ Sheet หรือสิทธิ์การแชร์)");
+                }
+
+                const data = await response.json();
+                
+                if (data.length === 0) {
+                    alert("ไม่พบข้อมูลใน Sheet");
+                    return;
+                }
+
+                // --- 1. สร้างหัวตาราง (ดึง Key จากข้อมูลแถวแรก) ---
+                const headers = Object.keys(data[0]);
+                headers.forEach(header => {
+                    const th = document.createElement('th');
+                    th.textContent = header;
+                    tableHead.appendChild(th);
+                });
+
+                // --- 2. สร้างแถวข้อมูล ---
+                data.forEach(row => {
+                    const tr = document.createElement('tr');
+                    headers.forEach(header => {
+                        const td = document.createElement('td');
+                        td.textContent = row[header] || '-'; // ถ้าไม่มีข้อมูลให้ใส่ -
+                        tr.appendChild(td);
+                    });
+                    tableBody.appendChild(tr);
+                });
+
+            } catch (error) {
+                console.error("Error:", error);
+                alert("เกิดข้อผิดพลาด: " + error.message);
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        // โหลดข้อมูลทันทีเมื่อเปิดเว็บ
+        window.onload = fetchData;
+        
+        // (ถ้ามีไฟล์ app.js สำหรับ PWA ให้คงไว้บรรทัดนี้)
+        // if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js"); }
+    </script>
+</body>
+</html>
